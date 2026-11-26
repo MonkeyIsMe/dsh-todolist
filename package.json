@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-todo",
-  "version": "1.4.5",
+  "version": "1.4.7",
   "private": true,
   "description": "To-do list panel: projects, tasks, subtasks, due dates, priorities, with remote Git push and pull.",
   "type": "module",
@@ -19,7 +19,9 @@
     "icon.svg"
   ],
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web",
       "immediately": true

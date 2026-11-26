@@ -1115,6 +1115,7 @@ window.__ModuleLoader__.load({
 			};
 
 			// Calendar items: tasks and subtasks that carry a due date, keyed by day.
+			// Completed ones follow the sidebar 显示已完成 switch, same as the task list.
 			const byDate = React.useMemo(() => {
 				const map = new Map();
 				const add = (key, item) => {
@@ -1122,9 +1123,13 @@ window.__ModuleLoader__.load({
 					if (list === undefined) map.set(key, [item]);
 					else list.push(item);
 				};
+				// 未勾选「显示已完成」时与任务列表口径一致：已完成的任务和子任务都不进日历。
+				const showDone = props.showDone !== false;
 				for (const task of props.tasks) {
+					if (!showDone && task.status === 'done') continue;
 					if (typeof task.due === 'string' && task.due.length >= 10) add(task.due.slice(0, 10), { kind: 'task', task: task });
 					for (const sub of task.subtasks || []) {
+						if (!showDone && sub.done === true) continue;
 						if (typeof sub.due === 'string' && sub.due.length >= 10) add(sub.due.slice(0, 10), { kind: 'subtask', task: task, sub: sub });
 					}
 				}
@@ -1140,7 +1145,7 @@ window.__ModuleLoader__.load({
 					});
 				}
 				return map;
-			}, [props.tasks]);
+			}, [props.tasks, props.showDone]);
 
 			// Open tasks without a due date, listed below the grid (done ones hidden).
 			const undated = React.useMemo(() => {
@@ -1486,9 +1491,10 @@ window.__ModuleLoader__.load({
 				};
 			}, [moveFor]);
 
-			// Re-render chips and the alert banner every 30 s so relative due labels stay fresh.
+			// Re-render chips and the alert banner every 60 s so relative due labels stay fresh.
+			// A minute-granularity tick keeps the panel out of the render path between minutes.
 			React.useEffect(() => {
-				const timer = setInterval(() => setNowTick(Date.now()), 30000);
+				const timer = setInterval(() => setNowTick(Date.now()), 60000);
 				return () => clearInterval(timer);
 			}, []);
 
@@ -1509,7 +1515,10 @@ window.__ModuleLoader__.load({
 			}, []);
 
 			// Follow the shell theme on native controls: select and date-picker popups are
-			// painted by the browser per the inherited color-scheme.
+			// painted by the browser per the inherited color-scheme. The shell applies the
+			// theme as an inline style on <html>, so watching its OWN attributes is enough —
+			// a subtree/characterData observer would fire on every chat-DOM mutation in the
+			// host GUI and drag this panel down while it is open.
 			React.useEffect(() => {
 				let timer = null;
 				const update = () => {
@@ -1522,7 +1531,7 @@ window.__ModuleLoader__.load({
 				};
 				update();
 				const observer = new MutationObserver(schedule);
-				observer.observe(document.documentElement, { attributes: true, childList: true, subtree: true, characterData: true });
+				observer.observe(document.documentElement, { attributes: true });
 				const mq = window.matchMedia !== undefined ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 				if (mq !== null && typeof mq.addEventListener === 'function') mq.addEventListener('change', schedule);
 				return () => {
@@ -1954,6 +1963,7 @@ window.__ModuleLoader__.load({
 					h('section', { className: 'dt-main', key: 'main' }, h(CalendarView, {
 						key: 'cal',
 						tasks: tasks,
+						showDone: showDone,
 						projects: projects,
 						now: nowTick,
 						t: t,
